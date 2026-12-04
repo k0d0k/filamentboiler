@@ -12,8 +12,9 @@ use Modules\Menu\Models\MenuItem;
 /**
  * Turns the DB-driven menu records into Filament navigation.
  *
- * The sidebar shows ONE menu group at a time - chosen from the group dropdown
- * at the top of the sidebar - so items are never collapsed into accordions.
+ * Every active menu group becomes its own collapsible sidebar group, so all
+ * items from the menu_groups / menu_items tables are always reachable without
+ * switching groups.
  */
 class MenuBuilder
 {
@@ -29,14 +30,10 @@ class MenuBuilder
             return $builder;
         }
 
-        $activeSlug = $this->activeGroupSlug($groups->pluck('slug')->all());
+        $user = Filament::auth()->user();
 
         foreach ($groups as $group) {
-            if ($group->slug !== $activeSlug) {
-                continue;
-            }
-
-            $items = $this->items($group);
+            $items = $this->mapAllowed($group, $user);
 
             if ($items === []) {
                 continue;
@@ -45,58 +42,12 @@ class MenuBuilder
             $builder->group(
                 NavigationGroup::make($group->name)
                     ->icon(IconLibrary::resolve($group->icon))
-                    ->collapsible(false),
-                $items,
+                    ->collapsible()
+                    ->items($items),
             );
         }
 
         return $builder;
-    }
-
-    /**
-     * All group choices for the sidebar dropdown (respecting permissions).
-     *
-     * @return array<int, array{slug: string, name: string, icon: ?string, active: bool}>
-     */
-    public function groupOptions(): array
-    {
-        $groups = MenuGroup::query()->where('is_active', true)->orderBy('sort')->with('allItems')->get();
-        $active = $this->activeGroupSlug($groups->pluck('slug')->all());
-        $user = Filament::auth()->user();
-
-        return $groups
-            ->filter(fn (MenuGroup $group) => $this->mapAllowed($group, $user) !== [])
-            ->map(fn (MenuGroup $group) => [
-                'slug' => $group->slug,
-                'name' => $group->name,
-                'icon' => $group->icon,
-                'active' => $group->slug === $active,
-            ])
-            ->values()
-            ->all();
-    }
-
-    protected function activeGroupSlug(array $slugs): ?string
-    {
-        $requested = request()->query('menu_group') ?? session('menu_group');
-
-        if ($requested && in_array($requested, $slugs, true)) {
-            session(['menu_group' => $requested]);
-
-            return $requested;
-        }
-
-        return $slugs[0] ?? null;
-    }
-
-    /**
-     * @return array<int, NavigationItem>
-     */
-    protected function items(MenuGroup $group): array
-    {
-        $user = Filament::auth()->user();
-
-        return $this->mapAllowed($group, $user);
     }
 
     /**
