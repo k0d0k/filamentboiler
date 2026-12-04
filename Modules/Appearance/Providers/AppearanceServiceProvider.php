@@ -5,7 +5,6 @@ namespace Modules\Appearance\Providers;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Appearance\Http\Middleware\SetAppearance;
 
@@ -34,7 +33,7 @@ class AppearanceServiceProvider extends ServiceProvider
         );
 
         FilamentView::registerRenderHook(
-            PanelsRenderHook::TOPBAR_END,
+            PanelsRenderHook::USER_MENU_AFTER,
             fn (): string => view('appearance::topbar.preferences')->render(),
         );
     }

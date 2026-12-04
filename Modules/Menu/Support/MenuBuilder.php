@@ -17,7 +17,7 @@ use Modules\Menu\Models\MenuItem;
  */
 class MenuBuilder
 {
-    public function build(NavigationBuilder $builder): void
+    public function build(NavigationBuilder $builder): NavigationBuilder
     {
         $groups = MenuGroup::query()
             ->where('is_active', true)
@@ -26,7 +26,7 @@ class MenuBuilder
             ->get();
 
         if ($groups->isEmpty()) {
-            return;
+            return $builder;
         }
 
         $activeSlug = $this->activeGroupSlug($groups->pluck('slug')->all());
@@ -49,6 +49,8 @@ class MenuBuilder
                 $items,
             );
         }
+
+        return $builder;
     }
 
     /**
