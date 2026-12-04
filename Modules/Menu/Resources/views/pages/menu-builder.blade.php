@@ -1,31 +1,102 @@
+@php
+    use Modules\Menu\Support\IconLibrary;
+
+    $selectedGroup = $groups->firstWhere('id', $groupId);
+@endphp
+
 <x-filament-panels::page>
     <div
         x-data="menuTreeBuilder()"
-        class="space-y-4"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-3"
     >
-        {{-- Group selector --}}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <label class="text-sm font-medium text-gray-600 dark:text-gray-300">
-                    {{ __('menu::menu.group_selector') }}
-                </label>
-                <select
-                    wire:model.live="groupId"
-                    class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+        {{-- Menu groups --}}
+        <x-filament::section class="lg:col-span-1">
+            <x-slot name="heading">Grup Menu</x-slot>
+            <x-slot name="description">Pilih grup untuk menyusun itemnya.</x-slot>
+            <x-slot name="afterHeader">
+                <x-filament::button
+                    size="sm"
+                    icon="heroicon-m-plus"
+                    wire:click="mountAction('createGroup')"
                 >
+                    Tambah
+                </x-filament::button>
+            </x-slot>
+
+            @if ($groups->isEmpty())
+                <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                    Belum ada grup menu. Tambahkan grup terlebih dahulu.
+                </p>
+            @else
+                <ul class="space-y-2">
                     @foreach ($groups as $group)
-                        <option value="{{ $group->id }}">{{ $group->name }}</option>
+                        @php($isSelected = $group->id === $groupId)
+                        @php($groupIcon = IconLibrary::resolve($group->icon))
+                        <li
+                            wire:key="group-{{ $group->id }}"
+                            wire:click="selectGroup({{ $group->id }})"
+                            @class([
+                                'group flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition',
+                                'border-primary-500 bg-primary-50 dark:bg-primary-500/10' => $isSelected,
+                                'border-gray-200 hover:border-gray-300 dark:border-white/10 dark:hover:border-white/20' => ! $isSelected,
+                            ])
+                        >
+                            @if ($groupIcon)
+                                <x-filament::icon :icon="$groupIcon" class="h-5 w-5 text-primary-600 dark:text-primary-400" />
+                            @endif
+
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-medium text-gray-800 dark:text-gray-100">
+                                    {{ $group->name }}
+                                </p>
+                                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $group->all_items_count }} item &middot; {{ $group->slug }}
+                                </p>
+                            </div>
+
+                            @unless ($group->is_active)
+                                <x-filament::badge color="gray" size="sm">nonaktif</x-filament::badge>
+                            @endunless
+
+                            <div class="flex items-center gap-1">
+                                <x-filament::icon-button
+                                    icon="heroicon-m-pencil-square"
+                                    size="sm"
+                                    color="gray"
+                                    label="Ubah grup"
+                                    wire:click.stop="mountAction('editGroup', { id: {{ $group->id }} })"
+                                />
+                                <x-filament::icon-button
+                                    icon="heroicon-m-trash"
+                                    size="sm"
+                                    color="danger"
+                                    label="Hapus grup"
+                                    wire:click.stop="mountAction('deleteGroup', { id: {{ $group->id }} })"
+                                />
+                            </div>
+                        </li>
                     @endforeach
-                </select>
-            </div>
+                </ul>
+            @endif
+        </x-filament::section>
 
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                Tarik &amp; lepas untuk memindahkan atau menyarangkan item. Perubahan tersimpan otomatis.
-            </p>
-        </div>
+        {{-- Items of the selected group --}}
+        <x-filament::section class="lg:col-span-2">
+            <x-slot name="heading">{{ $selectedGroup?->name ?? 'Item Menu' }}</x-slot>
+            <x-slot name="description">
+                Tarik &amp; lepas untuk mengubah urutan atau menyarangkan item. Perubahan urutan tersimpan otomatis.
+            </x-slot>
+            <x-slot name="afterHeader">
+                <x-filament::button
+                    size="sm"
+                    icon="heroicon-m-plus"
+                    :disabled="! $groupId"
+                    wire:click="mountAction('createItem')"
+                >
+                    Tambah Item
+                </x-filament::button>
+            </x-slot>
 
-        {{-- Tree --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
             @if (count($tree))
                 <div
                     class="menu-tree-root"
@@ -38,11 +109,15 @@
                     @include('menu::pages.partials.tree', ['nodes' => $tree])
                 </div>
             @else
-                <p class="py-8 text-center text-sm text-gray-500">
-                    Belum ada item pada grup ini.
+                <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                    @if ($groupId)
+                        Belum ada item pada grup ini.
+                    @else
+                        Belum ada grup menu. Tambahkan grup terlebih dahulu.
+                    @endif
                 </p>
             @endif
-        </div>
+        </x-filament::section>
     </div>
 
     @once
@@ -52,6 +127,12 @@
                     dragging: null,
 
                     onDragStart(event) {
+                        if (event.target.closest('button, a, [wire\\:click]')) {
+                            event.preventDefault();
+
+                            return;
+                        }
+
                         const li = event.target.closest('.menu-node-item');
 
                         if (! li) {
@@ -169,7 +250,8 @@
 
         <style>
             .menu-node-item { list-style: none; }
-            .menu-tree { margin-inline-start: 1.25rem; min-height: 0.5rem; }
+            .menu-tree { margin-inline-start: 1.5rem; min-height: 0.5rem; }
+            .menu-tree-root > .menu-tree { margin-inline-start: 0; }
             .menu-node {
                 display: flex; align-items: center; gap: 0.5rem;
                 padding: 0.5rem 0.75rem; margin-block: 0.25rem;
@@ -178,6 +260,7 @@
             }
             .dark .menu-node { border-color: rgba(255,255,255,.1); background: rgb(17 24 39); }
             .drag-handle { color: rgb(156 163 175); cursor: grab; }
+            .menu-node-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 0.25rem; }
             .drop-before > .menu-node { border-top: 2px solid rgb(59 130 246); }
             .drop-after > .menu-node { border-bottom: 2px solid rgb(59 130 246); }
             .drop-inside > .menu-node { outline: 2px dashed rgb(59 130 246); }
