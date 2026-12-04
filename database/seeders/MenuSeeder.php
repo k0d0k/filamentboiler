@@ -19,24 +19,10 @@ class MenuSeeder extends Seeder
 
         $administrasi = $this->group('Administrasi', 'administrasi', 'o-cog-6-tooth', 2);
 
-        $menuDinamis = $this->item($administrasi, [
-            'label' => 'Menu Dinamis', 'icon' => 'o-bars-3-bottom-left', 'sort' => 1,
-            'permission' => 'menu.menu.read',
-        ]);
-
-        $this->item($administrasi, [
-            'label' => 'Grup Menu', 'route' => 'filament.admin.resources.menu-groups.index',
-            'icon' => 'o-folder', 'sort' => 1, 'parent_id' => $menuDinamis->getKey(),
-        ]);
-
-        $this->item($administrasi, [
-            'label' => 'Item Menu', 'route' => 'filament.admin.resources.menu-items.index',
-            'icon' => 'o-list-bullet', 'sort' => 2, 'parent_id' => $menuDinamis->getKey(),
-        ]);
-
         $this->item($administrasi, [
             'label' => 'Penyusun Menu', 'route' => 'filament.admin.pages.menu-builder',
-            'icon' => 'o-squares-2x2', 'sort' => 3, 'parent_id' => $menuDinamis->getKey(),
+            'icon' => 'o-bars-arrow-down', 'sort' => 1,
+            'permission' => 'menu.menu.read',
         ]);
 
         $this->item($administrasi, [

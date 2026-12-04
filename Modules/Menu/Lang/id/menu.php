@@ -6,4 +6,5 @@ return [
     'groups' => 'Grup Menu',
     'items' => 'Item Menu',
     'builder' => 'Penyusun Menu',
+    'no_icon' => 'Tidak ada ikon',
 ];

@@ -30,6 +30,8 @@ class MenuItemResource extends Resource
 {
     protected static ?string $model = MenuItem::class;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBars3BottomLeft;
 
     protected static string|\UnitEnum|null $navigationGroup = 'Menu Dinamis';

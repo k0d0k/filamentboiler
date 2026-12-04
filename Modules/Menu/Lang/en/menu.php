@@ -6,4 +6,5 @@ return [
     'groups' => 'Menu Groups',
     'items' => 'Menu Items',
     'builder' => 'Menu Builder',
+    'no_icon' => 'No icon',
 ];
